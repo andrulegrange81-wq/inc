@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Stellar Forge</title>
+<style>
+:root{--bg:#070914;--p1:#10142b;--p2:#181e40;--line:#283060;--ink:#eaf0ff;--mut:#8f99c9;--gold:#ffcf5a;--cy:#6ee7ff;--vi:#a78bfa}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,Segoe UI,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#bg{position:fixed;inset:0;width:100%;height:100%}
+#app{position:relative;display:grid;grid-template-columns:minmax(300px,36%) 1fr;grid-template-rows:auto 1fr;height:100%;gap:12px;padding:12px}
+#top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;padding:4px 6px}
+#dust{font-size:clamp(30px,5vw,50px);font-weight:800;letter-spacing:-1px;color:var(--gold);text-shadow:0 0 24px #ffb02e66}
+#pps{color:var(--cy);font-weight:600}
+#dmtop{color:var(--vi);font-weight:700;text-align:right}
+#left{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
+#star{width:min(100%,360px);aspect-ratio:1;cursor:pointer;touch-action:manipulation}
+#buffs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:28px}
+.bf{background:#ffcf5a22;border:1px solid var(--gold);color:var(--gold);padding:2px 10px;border-radius:99px;font-weight:700;font-size:13px}
+#cinfo{color:var(--mut);font-size:13px;text-align:center;line-height:1.6}
+#right{background:#0c1024cc;border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:0;backdrop-filter:blur(6px)}
+#tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+#tabs button{background:transparent;color:var(--mut);border:0;padding:8px 14px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+#tabs button.on{background:var(--p2);color:var(--ink)}
+#pane{flex:1;overflow-y:auto;padding:10px}
+.pn{display:none}.pn.on{display:block}
+.amt{display:flex;gap:6px;margin-bottom:8px}
+.amt button,.btn{background:var(--p2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}
+.amt button.on{background:var(--vi);color:#14092e;border-color:var(--vi)}
+.gen{display:grid;grid-template-columns:44px 1fr auto 118px;gap:10px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.gen.lock{filter:blur(5px);pointer-events:none}
+.ic{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,hsl(var(--h),90%,60%) 40%,hsl(var(--h),80%,25%));box-shadow:0 0 16px hsl(var(--h),90%,50%)}
+.gi b{display:block}.gi span{color:var(--mut);font-size:13px}.gi small{display:block;color:var(--cy);font-size:12px}
+.ms{display:block;height:4px;background:#0006;border-radius:9px;margin-top:4px;overflow:hidden}.ms u{display:block;height:100%;width:0;background:var(--vi)}
+.ow{font-size:26px;font-weight:800;min-width:34px;text-align:right}
+.buy{background:#2a3266;color:#9aa4d6;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;cursor:pointer;text-align:center;line-height:1.25}
+.buy b{display:block}
+.afford{background:linear-gradient(#ffd97a,#f5a524)!important;color:#2b1700!important;border-color:#ffe39a!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer}
+.card b{display:block}.card span{color:var(--mut);font-size:13px;display:block;margin:2px 0 6px}
+.card i{font-style:normal;font-weight:800;color:#6b75a8}
+.card.afford{background:#2b2210!important;border-color:var(--gold)!important}.card.afford i{color:var(--gold)}
+.card.done{opacity:.4;cursor:default}
+.tro{opacity:.35}.tro.got{opacity:1;border-color:var(--gold)}
+h4{margin:14px 0 6px;color:var(--vi)}
+.big{font-size:34px;font-weight:800;color:var(--vi)}
+p.m{color:var(--mut);margin:4px 0 10px}
+textarea{width:100%;height:70px;background:#0008;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:12px monospace;user-select:text;-webkit-user-select:text}
+#toasts{position:fixed;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:20;pointer-events:none}
+.ts{background:#171c3aee;border:1px solid var(--gold);border-radius:10px;padding:8px 12px;max-width:280px;animation:in .3s}
+.ts b{color:var(--gold);display:block}
+@keyframes in{from{transform:translateX(40px);opacity:0}}
+.fl{position:fixed;font-weight:800;color:#fff3b0;text-shadow:0 0 6px #000,0 0 10px #f5a524;pointer-events:none;z-index:15;animation:up .9s forwards}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+#gs{position:fixed;z-index:25;font-size:54px;color:var(--gold);text-shadow:0 0 22px #ffb02e,0 0 6px #fff;cursor:pointer;margin-top:-30px;animation:tw .5s infinite alternate}
+@keyframes tw{to{transform:scale(1.25) rotate(20deg)}}
+@media(max-width:760px){html,body{overflow:auto}#app{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto;min-height:100%}#star{width:230px}#right{min-height:70vh}.gen{grid-template-columns:36px 1fr auto 96px;gap:6px}.ic{width:36px;height:36px}}
+</style></head><body>
+<canvas id="bg"></canvas>
+<div id="app">
+  <header id="top"><div><div id="dust">0</div><div id="pps"></div></div><div id="dmtop"></div></header>
+  <section id="left"><canvas id="star" width="320" height="320"></canvas><div id="buffs"></div><div id="cinfo"></div></section>
+  <section id="right"><nav id="tabs"></nav><div id="pane">
+    <div class="pn" id="forge"></div><div class="pn" id="ups"></div><div class="pn" id="col"></div><div class="pn" id="tro"></div><div class="pn" id="opt"></div>
+  </div></section>
+</div>
+<div id="toasts"></div>
+<script>
+const $=i=>document.getElementById(i),SV='stellar_forge_v1';
+const SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){
+  if(!isFinite(n))return 'Infinity';
+  if(n<1e3)return n<10?String(Math.round(n*100)/100):n<100?String(Math.round(n*10)/10):String(Math.floor(n));
+  const e=Math.floor(Math.log10(n)/3);
+  if(e<SUF.length)return (n/Math.pow(10,e*3)).toFixed(2)+SUF[e];
+  return n.toExponential(2).replace('+','');
+}
+function fmtT(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':s+'s'}
+
+// ---------- data ----------
+const G=[['Spark Catcher','Nets loose sparks of light',15,.2],['Star Furnace','Burns stellar gas for dust',120,1.6],['Nebula Loom','Weaves dust out of clouds',1300,13],['Pulsar Engine','Spins beams into power',14000,110],['Black Hole Dynamo','Feeds on event horizons',170000,950],['Galaxy Foundry','Smelts whole spiral arms',2.2e6,8500],['Quasar Lathe','Carves raw light itself',3.5e7,78000],['Universe Press','Prints brand new realities',6e8,700000]];
+const R=1.15,MS=[10,25,50,100,150,200,300,400];
+const U=[];
+G.forEach((g,i)=>{[['Tuned',2,30,5],['Overclocked',3,800,25],['Ascended',5,25000,100]].forEach((q,k)=>U.push({id:'g'+i+k,n:g[0]+': '+q[0],d:g[0]+' output x'+q[1],c:g[2]*q[2],r:()=>S.gens[i]>=q[3]}))});
+U.push({id:'c1',n:'Steady Hands',d:'Click power x2',c:250,r:()=>S.clicks>=10},{id:'c2',n:'Cosmic Touch',d:'Click power x2',c:4000,r:()=>S.clicks>=50},{id:'c3',n:'Gravity Grip',d:'Click power x5',c:9e4,r:()=>S.clicks>=200},{id:'c4',n:'Resonant Taps',d:'Each click adds 5% of dust per second',c:8e5,r:()=>S.clicks>=500},
+ {id:'s1',n:'Stellar Lens',d:'All production +15%',c:5e4,r:()=>S.tot>=2e4},{id:'s2',n:'Gravity Well',d:'All production +25%',c:2e7,r:()=>S.tot>=8e6},{id:'s3',n:'Cosmic Web',d:'All production +50%',c:5e9,r:()=>S.tot>=2e9});
+const DS=[0,500,5e3,5e4,5e5,5e6];
+const DU=[
+ {k:'head',n:'Head Start',d:'Begin every run with bonus dust',max:5,c:l=>Math.round(2*Math.pow(3,l))},
+ {k:'click',n:'Star Touch',d:'Click power x2 per level',max:8,c:l=>Math.round(3*Math.pow(2,l))},
+ {k:'cheap',n:'Efficient Forging',d:'Generators cost 3% less per level',max:10,c:l=>Math.round(4*Math.pow(1.6,l))},
+ {k:'gold',n:'Lucky Stars',d:'Golden stars come 15% faster and last 10% longer',max:6,c:l=>Math.round(5*Math.pow(2,l))},
+ {k:'off',n:'Time Dilation',d:'Offline progress +10% efficiency (base 50%)',max:5,c:l=>Math.round(6*Math.pow(2,l))},
+ {k:'res',n:'Dark Resonance',d:'All production +25% per level',max:10,c:l=>Math.round(8*Math.pow(1.8,l))},
+ {k:'auto',n:'Forge Drones',d:'Unlocks automatic generator buying',max:1,c:l=>15}];
+const tg=()=>S.gens.reduce((a,b)=>a+b,0);
+const AC=[['First Light','Gather 100 dust',()=>S.tot>=100],['Dust Storm','Gather 1M dust',()=>S.tot>=1e6],['Billion Lights','Gather 1B dust',()=>S.tot>=1e9],['Trillion Club','Gather 1T dust',()=>S.tot>=1e12],['Quadrillion','Gather 1Qa dust',()=>S.tot>=1e15],
+['Tap Tap','Click 100 times',()=>S.clicks>=100],['Dedicated','Click 2,000 times',()=>S.clicks>=2000],['Carpal Tunnel','Click 20,000 times',()=>S.clicks>=2e4],
+['Builder','Own 50 generators',()=>tg()>=50],['Architect','Own 250 generators',()=>tg()>=250],['Megastructure','Own 700 generators',()=>tg()>=700],['Full Set','Own every generator type',()=>S.gens.every(x=>x>0)],
+['Event Horizon','Collapse once',()=>S.colls>=1],['Cycle of Stars','Collapse 5 times',()=>S.colls>=5],['Lucky Break','Catch 5 golden stars',()=>S.gold>=5],['Star Hunter','Catch 30 golden stars',()=>S.gold>=30],['Dark Collector','Earn 100 Dark Matter',()=>S.dmTot>=100],['Torrent','Reach 1M dust per second',()=>PS>=1e6]];
+
+// ---------- state ----------
+const fresh=()=>({d:0,tot:0,run:0,clicks:0,gens:Array(8).fill(0),ups:{},du:{},ach:{},dm:0,dmTot:0,colls:0,gold:0,b:{fr:0,cf:0},gt:90,amt:1,auto:0,snd:1,last:Date.now(),born:Date.now()});
+let S=fresh(),PS=0,canSave=1;
+const dl=k=>S.du[k]||0,has=id=>S.ups[id]?1:0;
+function load(code){
+  let raw;
+  try{raw=code?atob(code.trim()):localStorage.getItem(SV)}catch(e){return 0}
+  if(!raw)return 0;
+  try{const o=JSON.parse(raw);S=Object.assign(fresh(),o);S.b=Object.assign({fr:0,cf:0},S.b);if(!Array.isArray(S.gens)||S.gens.length!==8)S.gens=Array(8).fill(0);return 1}catch(e){return 0}
+}
+function save(){S.last=Date.now();try{localStorage.setItem(SV,JSON.stringify(S));return 1}catch(e){canSave=0;return 0}}
+
+// ---------- math ----------
+const genMult=i=>{let m=Math.pow(2,MS.filter(x=>S.gens[i]>=x).length);if(has('g'+i+'0'))m*=2;if(has('g'+i+'1'))m*=3;if(has('g'+i+'2'))m*=5;return m};
+const gMult=()=>(1+.02*Object.keys(S.ach).length)*(1+.1*S.dmTot)*(1+.25*dl('res'))*(has('s1')?1.15:1)*(has('s2')?1.25:1)*(has('s3')?1.5:1);
+function prod(){let p=0;for(let i=0;i<8;i++)p+=S.gens[i]*G[i][3]*genMult(i);return p*gMult()*(S.b.fr>0?7:1)}
+function clickVal(){
+  const c=Math.pow(2,has('c1')+has('c2'))*(has('c3')?5:1)*Math.pow(2,dl('click'));
+  return (c+(has('c4')?.05*PS:0))*gMult()*(S.b.cf>0?10:1);
+}
+const cm=()=>Math.pow(.97,dl('cheap'));
+const cost=(i,k)=>G[i][2]*Math.pow(R,S.gens[i])*(Math.pow(R,k)-1)/(R-1)*cm();
+function maxK(i){
+  const b=G[i][2]*Math.pow(R,S.gens[i])*cm();
+  let k=Math.max(0,Math.floor(Math.log(S.d*(R-1)/b+1)/Math.log(R)));
+  while(k>0){if(cost(i,k)<=S.d)break;k--}
+  return k;
+}
+const dmGain=()=>Math.floor(Math.sqrt(S.run/1e9));
+
+// ---------- audio / fx ----------
+let AX;
+function tone(f,d,t,v,f2){if(!S.snd)return;try{AX=AX||new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume();const o=AX.createOscillator(),g=AX.createGain(),n=AX.currentTime;o.type=t||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v||.05,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AX.destination);o.start(n);o.stop(n+d)}catch(e){}}
+function toast(h,m){const e=document.createElement('div');e.className='ts';e.innerHTML='<b>'+h+'</b>'+m;$('toasts').appendChild(e);setTimeout(()=>e.remove(),4200);while($('toasts').children.length>4)$('toasts').firstChild.remove()}
+function floater(x,y,s){if(document.querySelectorAll('.fl').length>25)return;const e=document.createElement('div');e.className='fl';e.textContent=s;e.style.left=x+'px';e.style.top=y+'px';e.style.fontSize=(16+Math.random()*6)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),950)}
+
+// ---------- actions ----------
+function doClick(x,y){
+  const v=clickVal();S.d+=v;S.tot+=v;S.run+=v;S.clicks++;pulse=1;
+  for(let i=0;i<7;i++){const a=Math.random()*6.28,s=60+Math.random()*120;pts.push({x:160,y:160,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1})}
+  floater(x+(Math.random()-.5)*40,y-10,'+'+fmt(v));tone(500+Math.random()*250,.07,'triangle',.04);
+}
+function buyGen(i){
+  let k=S.amt?Math.min(S.amt,maxK(i)):maxK(i);
+  if(k<1)return;
+  S.d-=cost(i,k);S.gens[i]+=k;tone(300+i*40,.12,'square',.04,600+i*40);
+}
+function buyUp(u){if(S.ups[u.id])return;if(S.d<u.c)return;S.d-=u.c;S.ups[u.id]=1;tone(520,.2,'triangle',.07,880);sigU='';}
+function buyDM(k){const d=DU.find(x=>x.k===k),l=dl(k);if(l>=d.max)return;const c=d.c(l);if(S.dm<c)return;S.dm-=c;S.du[k]=l+1;tone(260,.4,'sawtooth',.06,700);sigC=''}
+function collapse(){
+  const g=dmGain();if(g<1)return;
+  S.dm+=g;S.dmTot+=g;S.colls++;
+  S.d=DS[dl('head')];S.run=0;S.gens=Array(8).fill(0);S.ups={};S.b={fr:0,cf:0};
+  toast('Collapse complete','+'+g+' Dark Matter');tone(80,1.2,'sawtooth',.12,600);sigU='';sigC='';save();
+}
+
+// ---------- golden stars ----------
+const nextGold=()=>(70+Math.random()*70)*Math.pow(.85,dl('gold'));
+function spawnGold(){
+  if($('gs'))return;
+  const e=document.createElement('div'),ltr=Math.random()<.5;
+  e.id='gs';e.textContent='\u2605';e.style.top=(15+Math.random()*55)+'%';e.style.left=ltr?'-70px':'calc(100% + 10px)';
+  document.body.appendChild(e);
+  e.onclick=ev=>{goldClick(ev.clientX,ev.clientY);e.remove()};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='left 11s linear';e.style.left=ltr?'calc(100% + 10px)':'-70px'}));
+  setTimeout(()=>e.remove(),11500);
+}
+function goldClick(x,y){
+  S.gold++;const r=Math.random(),dur=30*(1+.1*dl('gold'));
+  if(r<.45){S.b.fr=dur;toast('Frenzy!','Production x7 for '+Math.round(dur)+'s')}
+  else if(r<.8){const g=Math.min(S.d*.15,PS*1200)+PS*60+13;S.d+=g;S.tot+=g;S.run+=g;toast('Lucky!','+'+fmt(g)+' dust')}
+  else{S.b.cf=dur*.7;toast('Click Frenzy!','Click power x10 for '+Math.round(dur*.7)+'s')}
+  tone(700,.5,'triangle',.1,1400);
+}
+
+// ---------- UI ----------
+let tab='forge',sigU='',sigC='',sigT='';
+const TABS=[['forge','Forge'],['ups','Upgrades'],['col','Collapse'],['tro','Trophies'],['opt','Options']];
+TABS.forEach(t=>{const b=document.createElement('button');b.textContent=t[1];b.dataset.t=t[0];b.onclick=()=>{tab=t[0];sigU=sigC=sigT='';showTab()};$('tabs').appendChild(b)});
+function showTab(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.id===tab))}
+
+function buildForge(){
+  const p=$('forge');
+  p.innerHTML='<div class="amt">'+[1,10,100,0].map(a=>'<button data-a="'+a+'">'+(a?'x'+a:'Max')+'</button>').join('')+'</div>';
+  p.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{S.amt=+b.dataset.a});
+  G.forEach((g,i)=>{
+    const r=document.createElement('div');r.className='gen';
+    r.innerHTML='<div class="ic" style="--h:'+(185+i*28)+'"></div><div class="gi"><b>'+g[0]+'</b><span>'+g[1]+'</span><small></small><i class="ms"><u></u></i></div><div class="ow">0</div><button class="buy"></button>';
+    r.querySelector('button').onclick=()=>buyGen(i);p.appendChild(r);
+  });
+}
+function upForge(){
+  let rev=0;for(let i=0;i<8;i++)if(S.gens[i]>0||S.run>=G[i][2]*.4)rev=i;
+  const gm=gMult()*(S.b.fr>0?7:1);
+  document.querySelectorAll('#forge [data-a]').forEach(b=>b.classList.toggle('on',+b.dataset.a===S.amt));
+  document.querySelectorAll('#forge .gen').forEach((r,i)=>{
+    r.style.display=i>rev+1?'none':'';r.classList.toggle('lock',i>rev);
+    const n=S.gens[i],kk=S.amt||Math.max(1,maxK(i)),c=cost(i,kk),each=G[i][3]*genMult(i)*gm;
+    const nx=MS.find(x=>x>n),pv=MS.filter(x=>x<=n).pop()||0;
+    r.querySelector('.ow').textContent=n;
+    r.querySelector('small').textContent=fmt(each)+' each, '+fmt(each*n)+'/s total'+(PS>0?' ('+Math.round(each*n/PS*100)+'%)':'');
+    r.querySelector('.ms u').style.width=(nx?(n-pv)/(nx-pv)*100:100)+'%';
+    r.querySelector('.ms').title=nx?'Next x2 at '+nx:'All milestones reached';
+    const b=r.querySelector('button'),h='<b>Buy '+kk+'</b>'+fmt(c);
+    if(b._h!==h){b.innerHTML=h;b._h=h}
+    b.classList.toggle('afford',S.d>=c);
+  });
+}
+function upUps(){
+  const av=U.filter(u=>!S.ups[u.id]).filter(u=>u.r()).sort((a,b)=>a.c-b.c).slice(0,18);
+  const sg=av.map(u=>u.id+(S.d>=u.c?1:0)).join()+Object.keys(S.ups).length;
+  if(sg===sigU)return;sigU=sg;
+  const p=$('ups');p.innerHTML='<p class="m">Owned '+Object.keys(S.ups).length+' of '+U.length+'. Upgrades reset on Collapse.</p>';
+  const gr=document.createElement('div');gr.className='grid';
+  av.forEach(u=>{const c=document.createElement('div');c.className='card'+(S.d>=u.c?' afford':'');c.innerHTML='<b>'+u.n+'</b><span>'+u.d+'</span><i>'+fmt(u.c)+' dust</i>';c.onclick=()=>buyUp(u);gr.appendChild(c)});
+  p.appendChild(gr);if(!av.length)p.innerHTML+='<p class="m">Nothing new yet. Buy more generators and keep clicking.</p>';
+}
+function upCol(){
+  const g=dmGain(),sg=S.dm+'|'+g+'|'+JSON.stringify(S.du)+'|'+(S.dm>0?1:0);
+  if(sg===sigC)return;sigC=sg;
+  const p=$('col');
+  p.innerHTML='<p class="m">Collapse your forge into a black hole. Dust, generators and upgrades reset, but you gain Dark Matter. Each Dark Matter you ever earn gives +10% production forever.</p><div class="big">'+g+' Dark Matter</div><p class="m">Available: '+fmt(S.dm)+' to spend. Lifetime earned: '+fmt(S.dmTot)+' (x'+(1+.1*S.dmTot).toFixed(2)+'). Gain scales with the square root of dust made this run.</p>';
+  const b=document.createElement('button');b.className='btn'+(g>=1?' afford':'');b.textContent=g>=1?(b._a?'Click again to confirm':'Collapse for '+g+' Dark Matter'):'Need 1B dust this run';
+  let arm=0;b.onclick=()=>{if(g<1)return;if(!arm){arm=1;b.textContent='Click again to confirm';setTimeout(()=>{arm=0;b.textContent='Collapse for '+g+' Dark Matter'},3000);return}collapse()};
+  p.appendChild(b);
+  p.insertAdjacentHTML('beforeend','<h4>Dark Matter shop</h4>');
+  const gr=document.createElement('div');gr.className='grid';
+  DU.forEach(d=>{const l=dl(d.k),mx=l>=d.max,c=mx?0:d.c(l),k=document.createElement('div');k.className='card'+(mx?' done':S.dm>=c?' afford':'');k.innerHTML='<b>'+d.n+' ('+l+'/'+d.max+')</b><span>'+d.d+'</span><i>'+(mx?'MAX':c+' DM')+'</i>';k.onclick=()=>buyDM(d.k);gr.appendChild(k)});
+  p.appendChild(gr);
+}
+function upTro(){
+  const sg=Object.keys(S.ach).join();if(sg===sigT)return;sigT=sg;
+  const n=Object.keys(S.ach).length;
+  $('tro').innerHTML='<p class="m">'+n+' of '+AC.length+' trophies. Each one gives +2% production (currently +'+n*2+'%).</p><div class="grid">'+AC.map((a,i)=>'<div class="card tro'+(S.ach[i]?' got':'')+'" style="cursor:default"><b>'+a[0]+'</b><span>'+a[1]+'</span></div>').join('')+'</div>';
+}
+function buildOpt(){
+  const p=$('opt');
+  p.innerHTML='<p class="m" id="sv"></p><div class="amt"><button class="btn" id="o1"></button><button class="btn" id="o2"></button><button class="btn" id="o3">Save now</button></div><h4>Export</h4><textarea id="ex" readonly placeholder="Press Export"></textarea><div class="amt" style="margin-top:6px"><button class="btn" id="o4">Export</button></div><h4>Import</h4><textarea id="im" placeholder="Paste a save code here"></textarea><div class="amt" style="margin-top:6px"><button class="btn" id="o5">Import</button><button class="btn" id="o6">Hard reset</button></div>';
+  $('o1').onclick=()=>{S.snd=S.snd?0:1;upOpt()};
+  $('o2').onclick=()=>{if(dl('auto'))S.auto=S.auto?0:1;else toast('Locked','Buy Forge Drones in the Dark Matter shop');upOpt()};
+  $('o3').onclick=()=>{toast(save()?'Saved':'Save unavailable','Use Export to keep your progress')};
+  $('o4').onclick=()=>{$('ex').value=btoa(JSON.stringify(S));$('ex').select()};
+  $('o5').onclick=()=>{if(load($('im').value)){sigU=sigC=sigT='';toast('Imported','Save loaded')}else toast('Import failed','That code is not valid')};
+  let arm=0;$('o6').onclick=()=>{if(!arm){arm=1;$('o6').textContent='Really erase everything?';setTimeout(()=>{arm=0;$('o6').textContent='Hard reset'},3000);return}S=fresh();sigU=sigC=sigT='';save();arm=0;$('o6').textContent='Hard reset'};
+  upOpt();
+}
+function upOpt(){$('o1').textContent='Sound: '+(S.snd?'on':'off');$('o2').textContent='Auto-buy: '+(dl('auto')?(S.auto?'on':'off'):'locked');$('sv').textContent=canSave?'Autosaves every 15 seconds in this browser.':'This window cannot store saves. Use Export to keep your progress.'}
+
+function achCheck(){
+  AC.forEach((a,i)=>{if(!S.ach[i])if(a[2]()){S.ach[i]=1;toast('Trophy: '+a[0],a[1]+' (+2% production)');tone(880,.4,'triangle',.08,1320)}});
+}
+
+// ---------- visuals ----------
+const sc=$('star'),sg=sc.getContext('2d'),bgc=$('bg'),bg=bgc.getContext('2d');
+let pulse=0,pts=[],T=0;
+const stars=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),z:.2+Math.random()*.8,f:1+Math.random()*3}));
+function drawStar(dt){
+  sg.clearRect(0,0,320,320);
+  G.forEach((g,i)=>{
+    const n=S.gens[i];if(!n)return;
+    const r=76+i*10,a=T*(.9-i*.08)+i*1.9,z=2.5+Math.min(4,Math.log10(n+1)*2);
+    sg.strokeStyle='rgba(140,160,255,.15)';sg.lineWidth=1;sg.beginPath();sg.arc(160,160,r,0,7);sg.stroke();
+    sg.fillStyle='hsl('+(185+i*28)+',90%,65%)';sg.beginPath();sg.arc(160+Math.cos(a)*r,160+Math.sin(a)*r,z,0,7);sg.fill();
+  });
+  const rad=52*(1+.05*Math.sin(T*2)+pulse*.14);
+  const gl=sg.createRadialGradient(160,160,10,160,160,rad*2.1);gl.addColorStop(0,'rgba(255,200,80,.55)');gl.addColorStop(1,'rgba(255,140,40,0)');
+  sg.fillStyle=gl;sg.beginPath();sg.arc(160,160,rad*2.1,0,7);sg.fill();
+  sg.fillStyle='rgba(255,214,110,.5)';
+  for(let k=0;k<14;k++){const a=T*.3+k*.4488,l=rad*(1.55+.25*Math.sin(T*3+k));sg.beginPath();sg.moveTo(160+Math.cos(a-.09)*rad*.8,160+Math.sin(a-.09)*rad*.8);sg.lineTo(160+Math.cos(a)*l,160+Math.sin(a)*l);sg.lineTo(160+Math.cos(a+.09)*rad*.8,160+Math.sin(a+.09)*rad*.8);sg.fill()}
+  const cg=sg.createRadialGradient(150,148,4,160,160,rad);cg.addColorStop(0,'#fff');cg.addColorStop(.5,'#ffd24a');cg.addColorStop(1,'#f0801a');
+  sg.fillStyle=cg;sg.beginPath();sg.arc(160,160,rad,0,7);sg.fill();
+  for(const q of pts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.l-=dt*2;sg.globalAlpha=Math.max(0,q.l);sg.fillStyle='#ffe699';sg.fillRect(q.x-3,q.y-3,6,6)}
+  sg.globalAlpha=1;pts=pts.filter(q=>q.l>0);pulse=Math.max(0,pulse-dt*5);
+}
+function drawBg(){
+  const w=bgc.width=innerWidth,h=bgc.height=innerHeight;
+  bg.fillStyle='#070914';bg.fillRect(0,0,w,h);
+  const hue=235+Math.min(110,Math.log10(S.tot+10)*7);
+  [[.2,.3,.55],[.8,.7,.5],[.6,.15,.4]].forEach((b,i)=>{const g=bg.createRadialGradient(b[0]*w,b[1]*h,0,b[0]*w,b[1]*h,Math.max(w,h)*b[2]);g.addColorStop(0,'hsla('+(hue+i*35)+',70%,35%,.22)');g.addColorStop(1,'hsla('+hue+',70%,20%,0)');bg.fillStyle=g;bg.fillRect(0,0,w,h)});
+  bg.fillStyle='#fff';
+  for(const s of stars){bg.globalAlpha=.25+.6*Math.abs(Math.sin(T*s.f+s.x*20))*s.z;bg.fillRect(((s.x*w-T*8*s.z)%w+w)%w,s.y*h,s.z*2,s.z*2)}
+  bg.globalAlpha=1;
+}
+sc.addEventListener('pointerdown',e=>{
+  e.preventDefault();const q=sc.getBoundingClientRect(),dx=(e.clientX-q.left)/q.width*320-160,dy=(e.clientY-q.top)/q.height*320-160;
+  if(Math.hypot(dx,dy)<150)doClick(e.clientX,e.clientY);
+});
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat){const q=sc.getBoundingClientRect();doClick(q.left+q.width/2,q.top+q.height/2)}}});
+
+// ---------- main loop ----------
+let last=Date.now(),uiT=0,achT=0,autoT=0,savT=0,bgT=0;
+function frame(){
+  const now=Date.now(),dt=Math.min(3600,Math.max(0,(now-last)/1000));last=now;T+=Math.min(dt,.1);
+  PS=prod();const gain=PS*dt;S.d+=gain;S.tot+=gain;S.run+=gain;
+  S.b.fr=Math.max(0,S.b.fr-dt);S.b.cf=Math.max(0,S.b.cf-dt);
+  S.gt-=dt;if(S.gt<=0){spawnGold();S.gt=nextGold()}
+  achT+=dt;if(achT>.5){achT=0;achCheck()}
+  autoT+=dt;if(autoT>.3){autoT=0;if(S.auto)if(dl('auto')){for(let i=7;i>=0;i--)if(S.d>=cost(i,1)){S.d-=cost(i,1);S.gens[i]++;break}}}
+  savT+=dt;if(savT>15){savT=0;save()}
+  drawStar(Math.min(dt,.05));
+  bgT+=dt;if(bgT>.04){bgT=0;drawBg()}
+  uiT+=dt;
+  if(uiT>.1){
+    uiT=0;
+    $('dust').textContent=fmt(S.d);$('pps').textContent=fmt(PS)+' dust per second';document.title=fmt(S.d)+' - Stellar Forge';
+    $('dmtop').innerHTML=S.dmTot>0?fmt(S.dm)+' Dark Matter<br>x'+(1+.1*S.dmTot).toFixed(2):'';
+    $('buffs').innerHTML=(S.b.fr>0?'<span class="bf">Frenzy x7 '+Math.ceil(S.b.fr)+'s</span>':'')+(S.b.cf>0?'<span class="bf">Click x10 '+Math.ceil(S.b.cf)+'s</span>':'');
+    $('cinfo').innerHTML='Per click: <b>'+fmt(clickVal())+'</b><br>Clicks '+fmt(S.clicks)+' - Generators '+tg()+' - Run '+fmt(S.run)+' dust<br>Trophy bonus +'+Object.keys(S.ach).length*2+'% - Total '+fmt(S.tot)+' dust';
+    if(tab==='forge')upForge();else if(tab==='ups')upUps();else if(tab==='col')upCol();else if(tab==='tro')upTro();else upOpt();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- boot ----------
+buildForge();buildOpt();
+const had=load();
+if(had){
+  PS=prod();
+  const off=Math.min(86400,(Date.now()-S.last)/1000);
+  if(off>60)if(PS>0){const g=PS*off*(.5+.1*dl('off'));S.d+=g;S.tot+=g;S.run+=g;toast('Welcome back','Away '+fmtT(off)+', earned '+fmt(g)+' dust')}
+}
+S.gt=Math.min(S.gt,nextGold());
+last=Date.now();showTab();
+addEventListener('beforeunload',save);
+addEventListener('resize',drawBg);
+requestAnimationFrame(frame);
+</script></body></html>
